@@ -33,34 +33,26 @@ export class AppComponent implements OnInit, OnDestroy {
       next: () => (this.apiUp = true),
       error: () => (this.apiUp = false)
     });
-    this.refreshJobs();
-    this.pollSub = timer(0, 3000)
-      .pipe(switchMap(() => this.api.listJobs()))
-      .subscribe({
-        next: (jobs) => {
-          this.apiUp = true;
-          this.jobs = jobs;
-          if (this.selectedJob) {
-            const stillRunning = ['PENDING', 'RUNNING'].includes(this.selectedJob.status);
-            if (stillRunning) {
-              this.openJob(this.selectedJob.id);
-            }
-          }
-        },
-        error: () => {
-          this.apiUp = false;
-        }
-      });
+    this.refreshJobs(true);
   }
 
   ngOnDestroy(): void {
-    this.pollSub?.unsubscribe();
+    this.stopPolling();
   }
 
-  refreshJobs(): void {
+  refreshJobs(maybeStartPolling = false): void {
     this.api.listJobs().subscribe({
-      next: (jobs) => (this.jobs = jobs),
-      error: (err) => this.setError(err)
+      next: (jobs) => {
+        this.apiUp = true;
+        this.jobs = jobs;
+        if (maybeStartPolling && this.hasActiveJobs(jobs)) {
+          this.startPolling();
+        }
+      },
+      error: (err) => {
+        this.apiUp = false;
+        this.setError(err);
+      }
     });
   }
 
@@ -87,8 +79,9 @@ export class AppComponent implements OnInit, OnDestroy {
           this.creating = false;
           this.searchQuery = '';
           this.seedUrlsText = '';
-          this.refreshJobs();
           this.openJob(job.id);
+          this.refreshJobs();
+          this.startPolling();
         },
         error: (err) => {
           this.creating = false;
@@ -99,7 +92,12 @@ export class AppComponent implements OnInit, OnDestroy {
 
   openJob(id: number): void {
     this.api.getJob(id).subscribe({
-      next: (job) => (this.selectedJob = job),
+      next: (job) => {
+        this.selectedJob = job;
+        if (this.isActiveStatus(job.status)) {
+          this.startPolling();
+        }
+      },
       error: (err) => this.setError(err)
     });
   }
@@ -121,6 +119,52 @@ export class AppComponent implements OnInit, OnDestroy {
   socialEntries(company: CompanyResult): Array<{ network: string; url: string }> {
     const profiles = company.socialProfiles || {};
     return Object.keys(profiles).map((network) => ({ network, url: profiles[network] }));
+  }
+
+  private startPolling(): void {
+    if (this.pollSub && !this.pollSub.closed) {
+      return;
+    }
+    // Poll only while scrapes are in flight; stop once every job is terminal.
+    this.pollSub = timer(2000, 3000)
+      .pipe(switchMap(() => this.api.listJobs()))
+      .subscribe({
+        next: (jobs) => {
+          this.apiUp = true;
+          this.jobs = jobs;
+
+          if (this.selectedJob && this.isActiveStatus(this.selectedJob.status)) {
+            this.openJob(this.selectedJob.id);
+          } else if (this.selectedJob) {
+            // Refresh selected job once more after it leaves PENDING/RUNNING.
+            const latest = jobs.find((j) => j.id === this.selectedJob?.id);
+            if (latest && latest.status !== this.selectedJob.status) {
+              this.openJob(latest.id);
+            }
+          }
+
+          if (!this.hasActiveJobs(jobs)) {
+            this.stopPolling();
+          }
+        },
+        error: () => {
+          this.apiUp = false;
+          this.stopPolling();
+        }
+      });
+  }
+
+  private stopPolling(): void {
+    this.pollSub?.unsubscribe();
+    this.pollSub = undefined;
+  }
+
+  private hasActiveJobs(jobs: ScrapeJob[]): boolean {
+    return jobs.some((job) => this.isActiveStatus(job.status));
+  }
+
+  private isActiveStatus(status: string): boolean {
+    return status === 'PENDING' || status === 'RUNNING';
   }
 
   private setError(err: unknown): void {
