@@ -61,7 +61,7 @@ docker compose up -d
 
 Defaults in `backend/src/main/resources/application.yml`:
 
-- JDBC: `jdbc:postgresql://localhost:5432/webscraping`
+- JDBC: `jdbc:postgresql://localhost:5433/webscraping` (Compose maps container `5432` → host `5433` to avoid clashing with a local Windows Postgres)
 - User / password: `webscraping` / `webscraping`
 
 If Docker is unavailable, point those properties at any local Postgres database and create an empty DB named `webscraping`.

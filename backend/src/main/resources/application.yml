@@ -5,7 +5,7 @@ spring:
   application:
     name: web-scraping-tool
   datasource:
-    url: jdbc:postgresql://localhost:5432/webscraping
+    url: jdbc:postgresql://localhost:5433/webscraping
     username: webscraping
     password: webscraping
     driver-class-name: org.postgresql.Driver
