@@ -14,19 +14,18 @@ public class CompanyScraper {
 
     private final PageFetcher pageFetcher;
     private final Level1Extractor level1Extractor;
+    private final Level2Extractor level2Extractor;
 
-    public CompanyScraper(PageFetcher pageFetcher, Level1Extractor level1Extractor) {
+    public CompanyScraper(PageFetcher pageFetcher,
+                          Level1Extractor level1Extractor,
+                          Level2Extractor level2Extractor) {
         this.pageFetcher = pageFetcher;
         this.level1Extractor = level1Extractor;
+        this.level2Extractor = level2Extractor;
     }
 
-    /** Public entry point used by jobs; Level 2 enrichment is layered in a later commit. */
     public ExtractionResult scrape(String websiteUrl) {
-        return scrapeLevel1(websiteUrl);
-    }
-
-    public ExtractionResult scrapeLevel1(String websiteUrl) {
-        log.info("Level 1 scrape starting for {}", websiteUrl);
+        log.info("Scrape starting for {}", websiteUrl);
         PageFetcher.FetchResult fetch = pageFetcher.fetch(websiteUrl);
         if (!fetch.isReachable()) {
             ExtractionResult failed = new ExtractionResult();
@@ -38,7 +37,9 @@ public class CompanyScraper {
         }
 
         ExtractionResult result = level1Extractor.extract(fetch.getDocument(), fetch.getFinalUrl());
-        log.info("Level 1 scrape finished for {} status={}", websiteUrl, result.getScrapeStatus());
+        level2Extractor.enrich(result, fetch.getDocument());
+        log.info("Scrape finished for {} level={} status={}",
+                websiteUrl, result.getExtractionLevel(), result.getScrapeStatus());
         return result;
     }
 }
