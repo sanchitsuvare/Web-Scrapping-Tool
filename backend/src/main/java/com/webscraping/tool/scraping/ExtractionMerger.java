@@ -19,7 +19,7 @@ public class ExtractionMerger {
             return;
         }
 
-        target.setName(preferCompanyName(target.getName(), extra.getName()));
+        target.setName(preferCompanyName(target.getName(), extra.getName(), brandHint(target.getWebsiteUrl())));
         target.setEmails(unionLists(target.getEmails(), extra.getEmails()));
         target.setPhones(unionLists(target.getPhones(), extra.getPhones()));
 
@@ -77,10 +77,22 @@ public class ExtractionMerger {
     }
 
     String preferCompanyName(String current, String candidate) {
+        return preferCompanyName(current, candidate, null);
+    }
+
+    String preferCompanyName(String current, String candidate, String brandHint) {
         if (isBlank(current)) {
             return candidate;
         }
         if (isBlank(candidate)) {
+            return current;
+        }
+        boolean currentHasBrand = containsBrand(current, brandHint);
+        boolean candidateHasBrand = containsBrand(candidate, brandHint);
+        if (candidateHasBrand && !currentHasBrand) {
+            return candidate;
+        }
+        if (currentHasBrand && !candidateHasBrand) {
             return current;
         }
         // Prefer brand-like names over short location titles (e.g. "Mumbai")
@@ -98,6 +110,30 @@ public class ExtractionMerger {
             return candidate;
         }
         return current;
+    }
+
+    private String brandHint(String websiteUrl) {
+        if (isBlank(websiteUrl)) {
+            return null;
+        }
+        try {
+            String host = java.net.URI.create(websiteUrl).getHost();
+            if (host == null) {
+                return null;
+            }
+            host = host.toLowerCase(Locale.ROOT).replace("www.", "");
+            int dot = host.indexOf('.');
+            return dot > 0 ? host.substring(0, dot) : host;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private boolean containsBrand(String name, String brandHint) {
+        if (isBlank(name) || isBlank(brandHint) || brandHint.length() < 3) {
+            return false;
+        }
+        return name.toLowerCase(Locale.ROOT).contains(brandHint.toLowerCase(Locale.ROOT));
     }
 
     private boolean looksLikeLocationOnly(String name) {
@@ -122,7 +158,9 @@ public class ExtractionMerger {
                 || lower.equals("contact us")
                 || lower.equals("contact")
                 || lower.equals("about us")
-                || lower.equals("about");
+                || lower.equals("about")
+                || lower.contains("behind the movement")
+                || lower.contains("icon behind");
     }
 
     private java.util.List<String> unionLists(java.util.List<String> a, java.util.List<String> b) {
