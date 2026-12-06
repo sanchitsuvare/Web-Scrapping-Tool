@@ -1,0 +1,2 @@
+jobId,name,websiteUrl,emails,phones,socialProfiles,address,description,yearFounded,companyStatus,productsServices,industry,extractionLevel,scrapeStatus,errorMessage
+"1","Example Domain","https://example.com/","","","{}","","This domain is for use in documentation examples without needing permission. Avoid use in operations.","","Active","","","MEDIUM","PARTIAL","Page reachable but basic contact fields were not found"

@@ -1,0 +1,29 @@
+{
+  "id" : 1,
+  "inputType" : "SEED_URLS",
+  "searchQuery" : null,
+  "seedUrls" : [ "https://example.com" ],
+  "status" : "COMPLETED",
+  "errorMessage" : null,
+  "createdAt" : "2026-12-06T13:20:00Z",
+  "startedAt" : "2026-12-06T13:20:01Z",
+  "finishedAt" : "2026-12-06T13:20:04Z",
+  "companies" : [ {
+    "id" : 1,
+    "name" : "Example Domain",
+    "websiteUrl" : "https://example.com/",
+    "emails" : [ ],
+    "phones" : [ ],
+    "socialProfiles" : { },
+    "address" : null,
+    "description" : "This domain is for use in documentation examples without needing permission. Avoid use in operations.",
+    "yearFounded" : null,
+    "companyStatus" : "Active",
+    "productsServices" : null,
+    "industry" : null,
+    "extractionLevel" : "MEDIUM",
+    "scrapeStatus" : "PARTIAL",
+    "errorMessage" : "Page reachable but basic contact fields were not found",
+    "createdAt" : "2026-12-06T13:20:04Z"
+  } ]
+}
