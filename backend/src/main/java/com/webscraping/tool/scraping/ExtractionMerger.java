@@ -104,13 +104,9 @@ public class ExtractionMerger {
         if (isBlank(name)) {
             return true;
         }
+        // Single short token like "Mumbai" / "London" — not multi-word brands
         String[] parts = name.trim().split("\\s+");
-        return parts.length <= 2 && name.length() <= 20
-                && !name.toLowerCase(Locale.ROOT).contains("dance")
-                && !name.toLowerCase(Locale.ROOT).contains("inc")
-                && !name.toLowerCase(Locale.ROOT).contains("ltd")
-                && !name.toLowerCase(Locale.ROOT).contains("pvt")
-                && !name.toLowerCase(Locale.ROOT).contains("company");
+        return parts.length == 1 && name.length() <= 24;
     }
 
     private boolean looksLikeTagline(String name) {
