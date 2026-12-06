@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: web-scraping-tool
+  datasource:
+    url: jdbc:postgresql://localhost:5432/webscraping
+    username: webscraping
+    password: webscraping
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+scraping:
+  connect-timeout-ms: 8000
+  read-timeout-ms: 12000
+  user-agent: "WebScrapingTool/0.1 (+local-demo; respectful-bot)"
+  max-urls-per-job: 20
+
+logging:
+  level:
+    root: INFO
+    com.webscraping.tool: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
