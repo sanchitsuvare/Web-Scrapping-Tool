@@ -1,0 +1,25 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,550;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap");
+
+:root {
+  --ink: #1c2a24;
+  --paper: #e8efe9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(61, 122, 96, 0.18), transparent 40%),
+    linear-gradient(160deg, #d9e6de 0%, #eef3ef 45%, #d5e0d8 100%);
+  background-attachment: fixed;
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+}

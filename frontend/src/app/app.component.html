@@ -1,0 +1,169 @@
+<div class="shell">
+  <header class="top">
+    <div>
+      <p class="brand">Web Scraping Tool</p>
+      <p class="tagline">Company discovery for Basic + Medium extraction levels</p>
+    </div>
+    <p class="api-pill" [class.up]="apiUp" [class.down]="!apiUp">
+      API {{ apiUp ? 'online' : 'offline' }}
+    </p>
+  </header>
+
+  <main class="layout">
+    <section class="panel create" aria-labelledby="create-heading">
+      <h1 id="create-heading">New scrape job</h1>
+      <p class="hint">Use a search query, seed URLs, or both. Seed URLs take priority when provided.</p>
+
+      <label for="query">Search query</label>
+      <input id="query" type="text" [(ngModel)]="searchQuery" placeholder="e.g. Acme Robotics official site" />
+
+      <label for="seeds">Seed URLs (one per line)</label>
+      <textarea
+        id="seeds"
+        rows="5"
+        [(ngModel)]="seedUrlsText"
+        placeholder="https://example.com&#10;https://another-company.com"
+      ></textarea>
+
+      <button type="button" (click)="submitJob()" [disabled]="creating">
+        {{ creating ? 'Starting…' : 'Start scrape' }}
+      </button>
+
+      @if (errorMessage) {
+        <p class="error" role="alert">{{ errorMessage }}</p>
+      }
+    </section>
+
+    <section class="panel jobs" aria-labelledby="jobs-heading">
+      <div class="section-head">
+        <h2 id="jobs-heading">Jobs</h2>
+        <button type="button" class="ghost" (click)="refreshJobs()">Refresh</button>
+      </div>
+
+      @if (jobs.length === 0) {
+        <p class="empty">No jobs yet. Start one from the left.</p>
+      } @else {
+        <ul class="job-list">
+          @for (job of jobs; track job.id) {
+            <li>
+              <button
+                type="button"
+                class="job-row"
+                [class.active]="selectedJob?.id === job.id"
+                (click)="openJob(job.id)"
+              >
+                <span class="job-id">#{{ job.id }}</span>
+                <span class="job-meta">
+                  {{ job.inputType === 'SEED_URLS' ? 'Seed URLs' : 'Search' }}
+                  · {{ job.searchQuery || (job.seedUrls?.[0] || '—') }}
+                </span>
+                <span class="status" [attr.data-status]="job.status">{{ job.status }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel results" aria-labelledby="results-heading">
+      <div class="section-head">
+        <h2 id="results-heading">Results</h2>
+        @if (selectedJob) {
+          <div class="exports">
+            <button type="button" class="ghost" (click)="exportJson()">JSON</button>
+            <button type="button" class="ghost" (click)="exportCsv()">CSV</button>
+          </div>
+        }
+      </div>
+
+      @if (!selectedJob) {
+        <p class="empty">Select a job to inspect extracted companies.</p>
+      } @else {
+        <div class="job-summary">
+          <p><strong>Status:</strong> {{ selectedJob.status }}</p>
+          @if (selectedJob.errorMessage) {
+            <p class="error">{{ selectedJob.errorMessage }}</p>
+          }
+          <p>
+            <strong>Resolved URLs:</strong>
+            {{ selectedJob.seedUrls?.join(', ') || '—' }}
+          </p>
+        </div>
+
+        @if (!selectedJob.companies?.length) {
+          <p class="empty">
+            @if (selectedJob.status === 'PENDING' || selectedJob.status === 'RUNNING') {
+              Scrape in progress…
+            } @else {
+              No company rows for this job.
+            }
+          </p>
+        } @else {
+          @for (company of selectedJob.companies; track company.id) {
+            <article class="company">
+              <header>
+                <h3>{{ company.name || 'Unnamed company' }}</h3>
+                <span class="status" [attr.data-status]="company.scrapeStatus">{{ company.scrapeStatus }}</span>
+              </header>
+              <p>
+                <a [href]="company.websiteUrl" target="_blank" rel="noopener">{{ company.websiteUrl }}</a>
+              </p>
+              <p class="muted">Level: {{ company.extractionLevel }}</p>
+
+              <dl>
+                <div>
+                  <dt>Emails</dt>
+                  <dd>{{ company.emails?.join(', ') || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Phones</dt>
+                  <dd>{{ company.phones?.join(', ') || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Description</dt>
+                  <dd>{{ company.description || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Address</dt>
+                  <dd>{{ company.address || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Founded</dt>
+                  <dd>{{ company.yearFounded || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>{{ company.companyStatus || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Industry</dt>
+                  <dd>{{ company.industry || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Products / services</dt>
+                  <dd>{{ company.productsServices || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Social</dt>
+                  <dd>
+                    @if (socialEntries(company).length === 0) {
+                      —
+                    } @else {
+                      @for (entry of socialEntries(company); track entry.network) {
+                        <a [href]="entry.url" target="_blank" rel="noopener">{{ entry.network }}</a>{{ !$last ? ', ' : '' }}
+                      }
+                    }
+                  </dd>
+                </div>
+              </dl>
+
+              @if (company.errorMessage) {
+                <p class="error">{{ company.errorMessage }}</p>
+              }
+            </article>
+          }
+        }
+      }
+    </section>
+  </main>
+</div>
