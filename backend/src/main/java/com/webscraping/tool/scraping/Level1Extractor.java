@@ -167,7 +167,12 @@ public class Level1Extractor {
         return lower.equals("home")
                 || lower.equals("welcome")
                 || lower.equals("index")
-                || lower.equals("untitled");
+                || lower.equals("untitled")
+                || lower.equals("get in touch")
+                || lower.equals("contact us")
+                || lower.equals("contact")
+                || lower.equals("about us")
+                || lower.equals("about");
     }
 
     private boolean isBlank(String value) {

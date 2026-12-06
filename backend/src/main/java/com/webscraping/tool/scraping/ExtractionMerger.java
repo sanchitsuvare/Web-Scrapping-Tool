@@ -117,7 +117,12 @@ public class ExtractionMerger {
         return name.length() > 40
                 || lower.contains(" to the world")
                 || lower.contains("welcome to")
-                || lower.startsWith("the best");
+                || lower.startsWith("the best")
+                || lower.equals("get in touch")
+                || lower.equals("contact us")
+                || lower.equals("contact")
+                || lower.equals("about us")
+                || lower.equals("about");
     }
 
     private java.util.List<String> unionLists(java.util.List<String> a, java.util.List<String> b) {
