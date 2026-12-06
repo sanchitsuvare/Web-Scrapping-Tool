@@ -90,7 +90,11 @@ public class ExtractionMerger {
         if (!looksLikeLocationOnly(current) && looksLikeLocationOnly(candidate)) {
             return current;
         }
-        if (candidate.length() > current.length() + 3) {
+        // Prefer shorter brand names over marketing taglines
+        if (looksLikeTagline(candidate) && !looksLikeTagline(current)) {
+            return current;
+        }
+        if (looksLikeTagline(current) && !looksLikeTagline(candidate)) {
             return candidate;
         }
         return current;
@@ -107,6 +111,17 @@ public class ExtractionMerger {
                 && !name.toLowerCase(Locale.ROOT).contains("ltd")
                 && !name.toLowerCase(Locale.ROOT).contains("pvt")
                 && !name.toLowerCase(Locale.ROOT).contains("company");
+    }
+
+    private boolean looksLikeTagline(String name) {
+        if (isBlank(name)) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        return name.length() > 40
+                || lower.contains(" to the world")
+                || lower.contains("welcome to")
+                || lower.startsWith("the best");
     }
 
     private java.util.List<String> unionLists(java.util.List<String> a, java.util.List<String> b) {

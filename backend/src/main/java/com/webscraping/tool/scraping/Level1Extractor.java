@@ -59,8 +59,13 @@ public class Level1Extractor {
 
         String title = document.title();
         if (!isBlank(title)) {
-            String cleaned = title.split("[|\\-–—:]")[0].trim();
-            if (!cleaned.isEmpty()) {
+            String[] parts = title.split("[|\\-–—:]");
+            String cleaned = parts[0].trim();
+            // Titles like "Home | Shiamak Davar International" — prefer the brand side
+            if (parts.length > 1 && isGenericTitle(cleaned)) {
+                cleaned = parts[parts.length - 1].trim();
+            }
+            if (!cleaned.isEmpty() && !isGenericTitle(cleaned)) {
                 return clean(cleaned);
             }
         }
@@ -87,12 +92,27 @@ public class Level1Extractor {
         Matcher matcher = EMAIL_PATTERN.matcher(document.text());
         while (matcher.find()) {
             String email = matcher.group().toLowerCase(Locale.ROOT);
-            if (!email.endsWith(".png") && !email.endsWith(".jpg") && !email.endsWith(".jpeg")
-                    && !email.endsWith(".gif") && !email.endsWith(".webp") && !email.endsWith(".svg")) {
+            if (isPlausibleEmail(email)) {
                 emails.add(email);
             }
         }
         return new ArrayList<>(emails);
+    }
+
+    private boolean isPlausibleEmail(String email) {
+        if (email == null) {
+            return false;
+        }
+        if (email.endsWith(".png") || email.endsWith(".jpg") || email.endsWith(".jpeg")
+                || email.endsWith(".gif") || email.endsWith(".webp") || email.endsWith(".svg")) {
+            return false;
+        }
+        String local = email.substring(0, email.indexOf('@'));
+        // Reject phone-number text glued onto emails in dense page content
+        if (local.matches("\\d{4,}.*") || local.matches(".*\\d{6,}.*")) {
+            return false;
+        }
+        return looksLikeEmail(email);
     }
 
     List<String> extractPhones(Document document) {
@@ -137,6 +157,17 @@ public class Level1Extractor {
 
     private boolean looksLikeEmail(String value) {
         return value != null && EMAIL_PATTERN.matcher(value).matches();
+    }
+
+    private boolean isGenericTitle(String value) {
+        if (isBlank(value)) {
+            return true;
+        }
+        String lower = value.toLowerCase(Locale.ROOT);
+        return lower.equals("home")
+                || lower.equals("welcome")
+                || lower.equals("index")
+                || lower.equals("untitled");
     }
 
     private boolean isBlank(String value) {
