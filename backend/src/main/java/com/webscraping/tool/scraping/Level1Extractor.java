@@ -121,7 +121,9 @@ public class Level1Extractor {
         if (raw == null) {
             return null;
         }
-        String digits = raw.replaceAll("[^0-9+]", "");
+        // tel: links sometimes include trailing junk like "\" from escaped HTML/JSON
+        String cleaned = raw.replace("\\", "").split("[;,]")[0].trim();
+        String digits = cleaned.replaceAll("[^0-9+]", "");
         String justDigits = digits.replace("+", "");
         if (justDigits.length() < 7 || justDigits.length() > 15) {
             return null;
