@@ -32,7 +32,7 @@ public class Level1Extractor {
         result.setExtractionLevel(ExtractionLevel.BASIC);
         result.setScrapeStatus(CompanyScrapeStatus.SUCCESS);
 
-        result.setName(extractName(document));
+        result.setName(extractName(document, websiteUrl));
         result.setEmails(extractEmails(document));
         result.setPhones(extractPhones(document));
 
@@ -47,14 +47,20 @@ public class Level1Extractor {
     }
 
     String extractName(Document document) {
-        Element ogTitle = document.selectFirst("meta[property=og:site_name]");
-        if (ogTitle != null && !isBlank(ogTitle.attr("content"))) {
-            return clean(ogTitle.attr("content"));
+        return extractName(document, null);
+    }
+
+    String extractName(Document document, String websiteUrl) {
+        List<String> candidates = new ArrayList<>();
+
+        Element ogSite = document.selectFirst("meta[property=og:site_name]");
+        if (ogSite != null && !isBlank(ogSite.attr("content"))) {
+            candidates.add(clean(ogSite.attr("content")));
         }
 
         Element applicationName = document.selectFirst("meta[name=application-name]");
         if (applicationName != null && !isBlank(applicationName.attr("content"))) {
-            return clean(applicationName.attr("content"));
+            candidates.add(clean(applicationName.attr("content")));
         }
 
         String title = document.title();
@@ -66,15 +72,69 @@ public class Level1Extractor {
                 cleaned = parts[parts.length - 1].trim();
             }
             if (!cleaned.isEmpty() && !isGenericTitle(cleaned)) {
-                return clean(cleaned);
+                candidates.add(clean(cleaned));
+            }
+            for (String part : parts) {
+                String p = clean(part);
+                if (!isBlank(p) && !isGenericTitle(p)) {
+                    candidates.add(p);
+                }
             }
         }
 
         Element h1 = document.selectFirst("h1");
-        if (h1 != null && !isBlank(h1.text())) {
-            return clean(h1.text());
+        if (h1 != null && !isBlank(h1.text()) && !isGenericTitle(h1.text())) {
+            candidates.add(clean(h1.text()));
         }
-        return null;
+
+        return pickBestName(candidates, websiteUrl);
+    }
+
+    private String pickBestName(List<String> candidates, String websiteUrl) {
+        String brand = brandHint(websiteUrl);
+        String best = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (String candidate : candidates) {
+            if (isBlank(candidate) || isGenericTitle(candidate)) {
+                continue;
+            }
+            int score = 0;
+            if (brand != null && candidate.toLowerCase(Locale.ROOT).contains(brand)) {
+                score += 50;
+            }
+            if (candidate.length() > 40) {
+                score -= 20;
+            }
+            if (candidate.toLowerCase(Locale.ROOT).contains(" to the world")
+                    || candidate.toLowerCase(Locale.ROOT).contains("behind the")) {
+                score -= 30;
+            }
+            if (candidate.trim().split("\\s+").length == 1 && candidate.length() <= 24) {
+                score -= 15; // likely a city/location heading
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private String brandHint(String websiteUrl) {
+        if (isBlank(websiteUrl)) {
+            return null;
+        }
+        try {
+            String host = java.net.URI.create(websiteUrl).getHost();
+            if (host == null) {
+                return null;
+            }
+            host = host.toLowerCase(Locale.ROOT).replace("www.", "");
+            int dot = host.indexOf('.');
+            return dot > 0 ? host.substring(0, dot) : host;
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     List<String> extractEmails(Document document) {
